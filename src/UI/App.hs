@@ -21,7 +21,6 @@ import Graphics.UI.Threepenny.Core
 
 import Storage.JsonStorage
   ( AppData
-  , dataDirectory
   , formatStorageError
   , saveAppData
   )
@@ -31,6 +30,8 @@ import UI.Widgets (setFlash)
 data AppEnv = AppEnv
   { envState   :: IORef AppData
     -- ^ Estado de dominio en memoria.
+  , envDataDir :: FilePath
+    -- ^ Directorio de persistencia JSON (dev o LOCALAPPDATA).
   , envToday   :: Day
     -- ^ Fecha de referencia fija al arranque (prioridades / plan).
   , envFlash   :: Element
@@ -47,14 +48,14 @@ readApp env = liftIO (readIORef (envState env))
 writeApp :: AppEnv -> AppData -> UI ()
 writeApp env app = liftIO (writeIORef (envState env) app)
 
--- | Persiste el estado actual en @data/@.
+-- | Persiste el estado actual en 'envDataDir'.
 --
 -- __Resultado:__ 'True' si la escritura tuvo éxito; en caso contrario
 -- muestra el error en 'envFlash' y devuelve 'False'.
 persistApp :: AppEnv -> UI Bool
 persistApp env = do
   app <- readApp env
-  result <- liftIO (saveAppData dataDirectory app)
+  result <- liftIO (saveAppData (envDataDir env) app)
   case result of
     Left err -> do
       flashErr env (unpack (formatStorageError err))

@@ -31,6 +31,9 @@ data/*.tmp
 # Conservar la carpeta data/ en el repositorio
 !data/.gitkeep
 
+# Carpeta de empaquetado generada (incluye .exe)
+release/
+
 # Temporales / SO
 *~
 *.swp
