@@ -1,0 +1,13 @@
+packages: .
+
+-- Preferencia local de construcción para desarrollo en Windows.
+with-compiler: ghc-9.10.3
+
+-- Tests habilitados por defecto al ejecutar `cabal test`.
+tests: True
+
+-- En Windows, el paquete `network` (dependencia de threepenny-gui)
+-- necesita `sh` para su script configure. GHCup instala MSYS2 aquí:
+--   C:\ghcup\msys64\usr\bin
+-- Si `cabal build` falla con "has a './configure' script", añade esa
+-- ruta al PATH de la sesión antes de construir.

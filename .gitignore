@@ -1,0 +1,44 @@
+# Cabal / GHC
+dist-newstyle/
+dist/
+.cabal-sandbox/
+cabal.sandbox.config
+cabal.project.local
+cabal.project.local~
+*.o
+*.hi
+*.chi
+*.chs.h
+*.dyn_o
+*.dyn_hi
+*.hie
+.hie/
+*.exe
+*.exe.~
+*.prof
+*.aux
+*.hp
+*.eventlog
+
+# Stack (por si se usa en otro entorno)
+.stack-work/
+
+# Datos locales del usuario (no publicar)
+data/*.json
+data/*.json.tmp
+data/*.tmp
+
+# Conservar la carpeta data/ en el repositorio
+!data/.gitkeep
+
+# Temporales / SO
+*~
+*.swp
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE / editor
+.vscode/
+.idea/
+*.code-workspace
