@@ -4,6 +4,7 @@
 -- de negocio: solo construcción de 'Element's y utilidades de formato.
 module UI.Widgets
   ( mkCard
+  , mkCardAccent
   , mkButton
   , mkButtonPrimary
   , mkButtonDanger
@@ -13,11 +14,15 @@ module UI.Widgets
   , mkSelect
   , mkLabel
   , mkSectionTitle
+  , mkHeroBanner
   , mkFlash
   , setFlash
   , clearChildren
   , formatDay
   , dayLabelEs
+  , mkBadge
+  , mkEmptyState
+  , mkMeter
   ) where
 
 import Control.Monad (void)
@@ -33,6 +38,51 @@ mkCard label displayValue =
   UI.div # set UI.class_ "card" #+
     [ UI.h3 # set UI.text label
     , UI.div # set UI.class_ "value" # set UI.text displayValue
+    ]
+
+-- | Tarjeta con acento de color (@accent-critical@, @accent-warn@, @accent-ok@, @accent-info@).
+mkCardAccent :: String -> String -> String -> UI Element
+mkCardAccent accentClass label displayValue =
+  UI.div # set UI.class_ ("card card-accent " ++ accentClass) #+
+    [ UI.h3 # set UI.text label
+    , UI.div # set UI.class_ "value" # set UI.text displayValue
+    ]
+
+-- | Badge compacto (prioridad / severidad).
+mkBadge :: String -> String -> UI Element
+mkBadge badgeClass label =
+  UI.span # set UI.class_ ("badge " ++ badgeClass) # set UI.text label
+
+-- | Estado vacío amable cuando no hay datos.
+mkEmptyState :: String -> String -> UI Element
+mkEmptyState heading hint =
+  UI.div # set UI.class_ "empty-state" #+
+    [ UI.p # set UI.class_ "empty-title" # set UI.text heading
+    , UI.p # set UI.class_ "muted" # set UI.text hint
+    ]
+
+-- | Barra de progreso 0–100 (porcentaje visual).
+mkMeter :: Double -> String -> UI Element
+mkMeter pct label = do
+  let clamped = max 0 (min 100 pct)
+      width = show (round clamped :: Int) ++ "%"
+  UI.div # set UI.class_ "meter-block" #+
+    [ UI.div # set UI.class_ "meter-label" #+
+        [ UI.span # set UI.text label
+        , UI.span # set UI.class_ "meter-pct" # set UI.text width
+        ]
+    , UI.div # set UI.class_ "meter-track" #+
+        [ UI.div # set UI.class_ "meter-fill"
+            # set (UI.attr "style") ("width:" ++ width)
+        ]
+    ]
+
+-- | Banner introductorio de sección (jerarquía visual).
+mkHeroBanner :: String -> String -> UI Element
+mkHeroBanner heading subtitle =
+  UI.div # set UI.class_ "hero-banner" #+
+    [ UI.h2 # set UI.class_ "hero-title" # set UI.text heading
+    , UI.p # set UI.class_ "hero-subtitle" # set UI.text subtitle
     ]
 
 -- | Botón genérico con clase CSS arbitraria.

@@ -114,7 +114,7 @@ studyplanner/
 | Models | `Validation`, `Subject`, `Task`, `Schedule`, `Tag`, `Subtask`, `TimeEntry`, `StudySession`, `History`, `Integrity` |
 | Logic | `Priority`, `Planner`, `Statistics`, `Alerts`, `Workload`, `TimeTracking`, `Replanner` |
 | Storage | `Schema`, `Migration`, `JsonStorage`, `Paths`, `Runtime` |
-| UI | `App`, `Layout`, `Widgets`, Dashboard, Subjects, Tasks, Priority, Planner, Progress |
+| UI | `App`, `Layout`, `Widgets`, Dashboard, Subjects, Tasks, Priority, Planner, Progress, Alerts, Workload, Time, Replan |
 
 ## Fórmula de prioridad
 

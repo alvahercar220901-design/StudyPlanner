@@ -61,6 +61,10 @@ library
       UI.PriorityView
       UI.PlannerView
       UI.ProgressView
+      UI.AlertsView
+      UI.WorkloadView
+      UI.TimeView
+      UI.ReplanView
       UI.Layout
   build-depends:
       base                 >=4.18 && <4.22

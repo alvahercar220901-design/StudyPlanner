@@ -30,6 +30,7 @@ import UI.App (AppEnv (..), readApp)
 import UI.Widgets
   ( formatDay
   , mkCard
+  , mkMeter
   , mkSectionTitle
   )
 
@@ -56,6 +57,7 @@ renderProgress env = do
         , mkCard "Alta prioridad" (show (statsHighPriority stats))
         , mkCard "Vencen en 3 dias" (show (length dueSoon))
         ]
+    , mkMeter (statsCompletionPct stats) "Avance global"
     , UI.div # set UI.class_ "panel-grid" #+
         [ taskListPanel "Actividades pendientes" pending
         , taskListPanel "Historial completadas" done

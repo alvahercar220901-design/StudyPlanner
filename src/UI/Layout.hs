@@ -1,8 +1,7 @@
 -- | Layout compartido: sidebar, panel principal y navegación.
 --
 -- 'setupAppShell' monta la cáscara una vez; 'navigate' limpia
--- 'envContent' y renderiza la vista correspondiente. Cada vista
--- recibe 'AppEnv' y, cuando hace falta, un callback de refresco.
+-- 'envContent' y renderiza la vista correspondiente.
 module UI.Layout
   ( PageId (..)
   , pageTitle
@@ -14,39 +13,58 @@ import Data.IORef (IORef, newIORef, readIORef, writeIORef)
 import qualified Graphics.UI.Threepenny as UI
 import Graphics.UI.Threepenny.Core
 
+import UI.AlertsView (renderAlerts)
 import UI.App (AppEnv (..))
 import UI.Dashboard (renderDashboard)
 import UI.PlannerView (renderPlanner)
 import UI.PriorityView (renderPriority)
 import UI.ProgressView (renderProgress)
+import UI.ReplanView (renderReplan)
 import UI.SubjectsView (renderSubjects)
 import UI.TasksView (renderTasks)
+import UI.TimeView (renderTime)
 import UI.Widgets (clearChildren)
+import UI.WorkloadView (renderWorkload)
 
--- | Identificador de sección de la interfaz (ADT de navegación).
+-- | Identificador de sección de la interfaz.
 data PageId
-  = PageDashboard  -- ^ Resumen e indicadores.
-  | PageSubjects   -- ^ CRUD de materias.
-  | PageTasks      -- ^ CRUD de actividades.
-  | PagePriority   -- ^ Tabla de priorización.
-  | PagePlanner    -- ^ Disponibilidad y plan semanal.
-  | PageProgress   -- ^ Seguimiento / avance.
-  deriving (Eq, Show, Enum, Bounded)
+  = PageDashboard
+  | PageSubjects
+  | PageTasks
+  | PagePriority
+  | PagePlanner
+  | PageAlerts
+  | PageWorkload
+  | PageTime
+  | PageReplan
+  | PageProgress
+  deriving (Eq, Show)
 
--- | Título visible de cada sección (pattern matching).
+-- | Título visible de cada sección.
 pageTitle :: PageId -> String
 pageTitle page = case page of
   PageDashboard -> "Dashboard"
   PageSubjects  -> "Materias"
   PageTasks     -> "Actividades"
   PagePriority  -> "Priorizacion"
-  PagePlanner   -> "Planificacion semanal"
+  PagePlanner   -> "Plan semanal"
+  PageAlerts    -> "Alertas"
+  PageWorkload  -> "Carga"
+  PageTime      -> "Tiempo"
+  PageReplan    -> "Replanificar"
   PageProgress  -> "Seguimiento"
 
--- | Construye la cáscara e instala la navegación (efecto UI).
---
--- [@window@] Ventana Threepenny.
--- [@env@] Estado compartido ya inicializado en 'Main'.
+-- | Grupos del menú (jerarquía de navegación).
+navGroups :: [(String, [PageId])]
+navGroups =
+  [ ("Organizar"
+    , [PageDashboard, PageSubjects, PageTasks, PagePriority, PagePlanner])
+  , ("Inteligencia"
+    , [PageAlerts, PageWorkload, PageTime, PageReplan])
+  , ("Avance"
+    , [PageProgress])
+  ]
+
 setupAppShell :: Window -> AppEnv -> UI ()
 setupAppShell window env = do
   void $ return window # set UI.title "StudyPlanner"
@@ -59,8 +77,10 @@ setupAppShell window env = do
   pageRef <- liftIO (newIORef PageDashboard)
   navHost <- UI.ul # set UI.class_ "nav-list"
   sidebar <- UI.div # set UI.class_ "sidebar" #+
-    [ UI.h1 # set UI.class_ "brand" # set UI.text "StudyPlanner"
-    , UI.p # set UI.class_ "brand-tag" # set UI.text "Planifica. Prioriza. Avanza."
+    [ UI.div # set UI.class_ "brand-block" #+
+        [ UI.h1 # set UI.class_ "brand" # set UI.text "StudyPlanner"
+        , UI.p # set UI.class_ "brand-tag" # set UI.text "Planifica. Prioriza. Avanza."
+        ]
     , element navHost
     ]
 
@@ -81,14 +101,17 @@ setupAppShell window env = do
     [ UI.div # set UI.class_ "app-shell" #+ [element sidebar, element mainPanel] ]
   navigate PageDashboard
 
--- | Reconstruye la lista de enlaces del sidebar marcando la página activa.
 rebuildNav :: Element -> IORef PageId -> (PageId -> UI ()) -> UI ()
 rebuildNav navHost pageRef navigate = do
   current <- liftIO (readIORef pageRef)
   clearChildren navHost
-  void $ element navHost #+ map (navItem current navigate) [minBound .. maxBound]
+  void $ element navHost #+ concatMap (groupItems current navigate) navGroups
 
--- | Un ítem de navegación; al hacer clic invoca @navigate@.
+groupItems :: PageId -> (PageId -> UI ()) -> (String, [PageId]) -> [UI Element]
+groupItems current navigate (label, pages) =
+  (UI.li # set UI.class_ "nav-group" # set UI.text label)
+    : map (navItem current navigate) pages
+
 navItem :: PageId -> (PageId -> UI ()) -> PageId -> UI Element
 navItem current navigate page = do
   let cls = if page == current then "nav-item active" else "nav-item"
@@ -96,7 +119,6 @@ navItem current navigate page = do
   on UI.click link $ \_ -> navigate page
   UI.li #+ [element link]
 
--- | Despacha a la vista concreta (pattern matching sobre 'PageId').
 renderPage :: AppEnv -> (PageId -> UI ()) -> PageId -> UI Element
 renderPage env navigate page = case page of
   PageDashboard -> renderDashboard env
@@ -104,4 +126,8 @@ renderPage env navigate page = case page of
   PageTasks     -> renderTasks env (navigate PageTasks)
   PagePriority  -> renderPriority env
   PagePlanner   -> renderPlanner env (navigate PagePlanner)
+  PageAlerts    -> renderAlerts env
+  PageWorkload  -> renderWorkload env
+  PageTime      -> renderTime env (navigate PageTime)
+  PageReplan    -> renderReplan env
   PageProgress  -> renderProgress env
