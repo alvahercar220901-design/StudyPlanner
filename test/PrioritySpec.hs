@@ -49,6 +49,7 @@ mkTaskOn due diff status = Task
   , taskDifficulty     = diff
   , taskEstimatedHours = 2
   , taskStatus         = status
+  , taskTagIds         = []
   }
 
 urgencyTests :: TestTree

@@ -33,6 +33,7 @@ import Storage.JsonStorage
   ( AppData (..)
   , StorageError (..)
   , availabilityFile
+  , emptyAppData
   , initializeStorage
   , loadAppData
   , loadAvailability
@@ -43,8 +44,12 @@ import Storage.JsonStorage
   , saveSubjects
   , saveTasks
   , subjectsFile
+  , subtasksFile
+  , tagsFile
   , tasksFile
   )
+import Storage.Schema (metaFile)
+
 
 tests :: TestTree
 tests = testGroup "Storage.JsonStorage"
@@ -56,6 +61,9 @@ tests = testGroup "Storage.JsonStorage"
           assertBool "subjects.json" =<< doesFileExist (subjectsFile dir)
           assertBool "tasks.json" =<< doesFileExist (tasksFile dir)
           assertBool "availability.json" =<< doesFileExist (availabilityFile dir)
+          assertBool "subtasks.json" =<< doesFileExist (subtasksFile dir)
+          assertBool "tags.json" =<< doesFileExist (tagsFile dir)
+          assertBool "meta.json" =<< doesFileExist (metaFile dir)
           subjects <- loadSubjects dir
           subjects @?= Right []
           tasks <- loadTasks dir
@@ -93,7 +101,11 @@ tests = testGroup "Storage.JsonStorage"
       let subject = Subject (SubjectId "sub-1") "Física" Nothing
           task    = sampleTask
           avail   = setHours Sunday 1.5 defaultAvailability
-          app     = AppData [subject] [task] avail
+          app     = emptyAppData
+            { appSubjects     = [subject]
+            , appTasks        = [task]
+            , appAvailability = avail
+            }
       saveResult <- saveAppData dir app
       saveResult @?= Right ()
       -- "Reinicio": nueva carga sin reutilizar el valor en memoria.
@@ -121,6 +133,7 @@ sampleTask = Task
   , taskDifficulty     = Diff4
   , taskEstimatedHours = 3
   , taskStatus         = Pending
+  , taskTagIds         = []
   }
 
 -- | Directorio temporal exclusivo por prueba.

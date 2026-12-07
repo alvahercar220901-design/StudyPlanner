@@ -33,9 +33,19 @@ library
       Models.Task
       Models.Schedule
       Models.Validation
+      Models.Tag
+      Models.Subtask
+      Models.TimeEntry
+      Models.StudySession
+      Models.History
+      Models.Integrity
       Logic.Priority
       Logic.Planner
       Logic.Statistics
+      Storage.Error
+      Storage.Atomic
+      Storage.Schema
+      Storage.Migration
       Storage.JsonStorage
       Storage.Paths
       Storage.Runtime
@@ -85,7 +95,9 @@ test-suite studyplanner-tests
   hs-source-dirs:   test
   other-modules:
       ModelsSpec
+      DomainSpec
       StorageSpec
+      MigrationSpec
       PathsSpec
       PrioritySpec
       PlannerSpec

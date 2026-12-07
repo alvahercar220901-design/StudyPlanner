@@ -28,9 +28,14 @@ import Storage.JsonStorage
   ( StorageError (..)
   , availabilityFile
   , ensureDataDirectory
+  , historyFile
   , initializeStorage
+  , sessionsFile
   , subjectsFile
+  , subtasksFile
+  , tagsFile
   , tasksFile
+  , timeEntriesFile
   )
 
 -- | Rutas resueltas al arranque.
@@ -169,6 +174,11 @@ copySeedFiles userDir seedDir = do
             [ (subjectsFile seedDir, subjectsFile userDir)
             , (tasksFile seedDir, tasksFile userDir)
             , (availabilityFile seedDir, availabilityFile userDir)
+            , (subtasksFile seedDir, subtasksFile userDir)
+            , (tagsFile seedDir, tagsFile userDir)
+            , (timeEntriesFile seedDir, timeEntriesFile userDir)
+            , (sessionsFile seedDir, sessionsFile userDir)
+            , (historyFile seedDir, historyFile userDir)
             ]
       results <- mapM copyIfMissing pairs
       pure $ case sequence results of

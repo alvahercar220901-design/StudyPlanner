@@ -12,9 +12,11 @@ Ayudar a organizar actividades académicas, calcular prioridades de forma autom�
 
 ## Estado actual del proyecto
 
-Versión académica **1.0** (paquete Cabal `0.1.0.0`): aplicación funcional de extremo a extremo, con pruebas automatizadas (`cabal test`) y persistencia JSON local. La interfaz se sirve en el navegador mediante un servidor local Threepenny (`http://127.0.0.1:8023`).
+Línea **StudyPlanner 2.0** (paquete Cabal `0.1.0.0`): aplicación funcional de extremo a extremo, ejecutable Windows con lanzador silencioso, persistencia JSON versionada (esquema 2) y pruebas automatizadas (`cabal test`). La interfaz se sirve en el navegador mediante un servidor local Threepenny (`http://127.0.0.1:8023`).
 
-Este repositorio **no incluye** los JSON de datos personales del usuario (`data/*.json` está en `.gitignore`); al primer arranque la aplicación crea archivos vacíos o por defecto.
+La **rama `main`** conserva la versión 1.0 estable. El desarrollo 2.0 avanza en `feature/windows-launcher`.
+
+Este repositorio **no incluye** los JSON de datos personales del usuario (`data/*.json` está en `.gitignore`); al primer arranque la aplicación crea archivos vacíos o por defecto y migra el esquema si hace falta.
 
 ## Funcionalidades existentes
 
@@ -25,8 +27,9 @@ Este repositorio **no incluye** los JSON de datos personales del usuario (`data/
 - Planificación semanal según disponibilidad diaria (permite fraccionar actividades entre días).
 - Listado de actividades que no pudieron programarse.
 - Seguimiento: pendientes, completadas, porcentaje de avance y vencimientos próximos.
-- Persistencia local en JSON con escritura atómica.
-- Suite de pruebas unitarias (Models, Storage, Priority, Planner, Statistics).
+- Persistencia local en JSON con escritura atómica y **versionado de esquema**.
+- Modelos 2.0 preparados (sin UI todavía): subtareas, etiquetas, registros de tiempo, sesiones e historial.
+- Suite de pruebas unitarias (Models, Domain, Storage, Migration, Priority, Planner, Statistics).
 
 ## Tecnologías utilizadas
 
@@ -44,8 +47,8 @@ Este repositorio **no incluye** los JSON de datos personales del usuario (`data/
 
 El núcleo de negocio está escrito en estilo **funcional**:
 
-- Tipos algebraicos (`Difficulty`, `TaskStatus`, `DayOfWeek`, `PriorityLevel`, …).
-- Funciones puras en `Models` y `Logic` (sin I/O).
+- Tipos algebraicos (`Difficulty`, `TaskStatus`, `SessionType`, `HistoryKind`, …).
+- Funciones puras en `Models` y `Logic` (sin I/O); validaciones e integridad relacional en `Either`.
 - Inmutabilidad (p. ej. `setHours` / `Map.insert` producen valores nuevos).
 - Pattern matching, composición, `map` / `filter` / `foldl` / recursividad en el planificador.
 - Separación explícita entre lógica pura, almacenamiento e interfaz.
@@ -74,12 +77,13 @@ highPriorityTasks today =
                     │
 ┌───────────────────▼─────────────────────────┐
 │  Models (puro)                              │
-│  Subject · Task · Schedule · Validation     │
+│  Subject · Task · Tag · Subtask · TimeEntry │
+│  StudySession · History · Integrity · …     │
 └───────────────────┬─────────────────────────┘
                     │
 ┌───────────────────▼─────────────────────────┐
 │  Storage (I/O)                              │
-│  JsonStorage → data/*.json                  │
+│  Schema · Migration · JsonStorage → JSON    │
 └─────────────────────────────────────────────┘
 ```
 
@@ -87,18 +91,18 @@ highPriorityTasks today =
 
 ```
 studyplanner/
-├── app/Main.hs                 # Arranque: carga JSON + servidor UI
+├── app/Main.hs                 # Arranque: rutas, migración, servidor UI
 ├── src/
-│   ├── Models/                 # Tipos y validación pura
+│   ├── Models/                 # Tipos, validación e integridad pura
 │   ├── Logic/                  # Prioridad, planificación, estadísticas
-│   ├── Storage/                # Persistencia JSON
+│   ├── Storage/                # Esquema, migración, persistencia JSON
 │   └── UI/                     # Interfaz Threepenny
+├── packaging/                  # Lanzador Windows (VBS) y guía de usuario
+├── scripts/                    # with-msys.ps1, package-windows.ps1
 ├── test/                       # Pruebas (sin GUI)
 ├── static/css/style.css
-├── data/.gitkeep               # Carpeta de datos (JSON locales no versionados)
-├── scripts/with-msys.ps1
+├── data/.gitkeep
 ├── studyplanner.cabal
-├── cabal.project
 └── README.md
 ```
 
@@ -106,9 +110,9 @@ studyplanner/
 
 | Área | Módulos |
 |---|---|
-| Models | `Validation`, `Subject`, `Task`, `Schedule` |
+| Models | `Validation`, `Subject`, `Task`, `Schedule`, `Tag`, `Subtask`, `TimeEntry`, `StudySession`, `History`, `Integrity` |
 | Logic | `Priority`, `Planner`, `Statistics` |
-| Storage | `JsonStorage` (`AppData`, load/save) |
+| Storage | `Schema`, `Migration`, `JsonStorage`, `Paths`, `Runtime` |
 | UI | `App`, `Layout`, `Widgets`, Dashboard, Subjects, Tasks, Priority, Planner, Progress |
 
 ## Fórmula de prioridad
@@ -175,13 +179,49 @@ cabal haddock
 
 ## Persistencia
 
-Al ejecutar, se usan (y si hace falta se crean) archivos en `data/`:
+En desarrollo se usa `./data`. En la distribución Windows, los datos viven en `%LOCALAPPDATA%\StudyPlanner\data`.
 
-| Archivo | Contenido |
-|---|---|
-| `subjects.json` | Materias |
-| `tasks.json` | Actividades |
-| `availability.json` | Horas por día |
+### Esquema JSON
+
+| Archivo | Esquema | Contenido |
+|---|---|---|
+| `meta.json` | 2+ | `{ "schemaVersion": 2 }` |
+| `subjects.json` | 1+ | Materias |
+| `tasks.json` | 1+ | Actividades (`taskTagIds` opcional desde 2) |
+| `availability.json` | 1+ | Horas por día |
+| `subtasks.json` | 2+ | Subtareas |
+| `tags.json` | 2+ | Etiquetas |
+| `time_entries.json` | 2+ | Registros de tiempo |
+| `sessions.json` | 2+ | Sesiones de estudio/descanso |
+| `history.json` | 2+ | Eventos históricos (no duplican el snapshot actual) |
+
+### Migración 1 → 2
+
+1. Sin `meta.json` ⇒ se interpreta como StudyPlanner **1.0** (`schemaVersion = 1`).
+2. `migrateDataDir` crea solo los JSON **ausentes** del esquema 2 (arrays vacíos) y escribe `meta.json` con versión 2.
+3. **No** sobrescribe `subjects.json` / `tasks.json` / `availability.json` existentes.
+4. Es **idempotente**: reejecutarla no duplica ni altera datos ya migrados.
+5. Si `schemaVersion` es **mayor** que el soportado por la app, falla sin tocar datos.
+
+#### Cómo añadir la versión N+1
+
+1. Incrementar `currentSchemaVersion` en `Storage.Schema`.
+2. Implementar `migrateToVersionN` en `Storage.Migration` y encadenarlo en `migrateDataDir`.
+3. Añadir pruebas de migración e idempotencia.
+4. Documentar campos nuevos aquí y en Haddock.
+
+### Relaciones de dominio (2.0)
+
+```
+Subject 1──* Task
+Task    1──* Subtask
+Tag     *──* Task          (vía taskTagIds)
+Task    1──* TimeEntry
+Task    1──* StudySession
+Task    0..1──* HistoryEntry (referencia opcional)
+```
+
+`History` guarda hechos puntuales (`task_completed`, `time_logged`, …) para estadísticas temporales; no copia el estado completo de materias/actividades.
 
 Esos archivos **no se publican** en GitHub para proteger datos locales del usuario.
 

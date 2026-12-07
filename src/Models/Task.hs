@@ -17,6 +17,7 @@ module Models.Task
   , mkDifficulty
   , difficultyToInt
   , mkTask
+  , mkTaskWithTags
   , validateTaskSubject
   , pendingTasks
   , completedTasks
@@ -30,7 +31,9 @@ import Data.Aeson
   , withObject
   , withText
   , (.:)
+  , (.:?)
   , (.=)
+  , (.!=)
   )
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -38,6 +41,7 @@ import Data.Time (Day)
 import GHC.Generics (Generic)
 
 import Models.Subject (Subject (..), SubjectId (..), findSubjectById)
+import Models.Tag (TagId)
 import Models.Validation
   ( Validation
   , ValidationError (..)
@@ -120,6 +124,7 @@ instance FromJSON Difficulty where
 --
 -- [@taskEstimatedHours@] Debe ser > 0 (validado por 'mkTask').
 -- [@taskSubjectId@] Debe existir en el catálogo (véase 'validateTaskSubject').
+-- [@taskTagIds@] Etiquetas opcionales (esquema ≥ 2). Ausente en JSON 1.0 ⇒ @[].
 data Task = Task
   { taskId             :: TaskId
   , taskName           :: Text
@@ -129,6 +134,7 @@ data Task = Task
   , taskDifficulty     :: Difficulty
   , taskEstimatedHours :: Double
   , taskStatus         :: TaskStatus
+  , taskTagIds         :: [TagId]
   }
   deriving (Eq, Show, Generic)
 
@@ -142,6 +148,7 @@ instance ToJSON Task where
     , "taskDifficulty"     .= taskDifficulty t
     , "taskEstimatedHours" .= taskEstimatedHours t
     , "taskStatus"         .= taskStatus t
+    , "taskTagIds"         .= taskTagIds t
     ]
 
 instance FromJSON Task where
@@ -154,6 +161,7 @@ instance FromJSON Task where
     <*> o .: "taskDifficulty"
     <*> o .: "taskEstimatedHours"
     <*> o .: "taskStatus"
+    <*> o .:? "taskTagIds" .!= []
 
 -- | Construye un 'TaskId' no vacío.
 mkTaskId :: Text -> Validation TaskId
@@ -177,7 +185,22 @@ mkTask
   -> Double        -- ^ Horas estimadas (> 0).
   -> TaskStatus
   -> Validation Task
-mkTask tid name desc sid due diff hours status = do
+mkTask tid name desc sid due diff hours status =
+  mkTaskWithTags tid name desc sid due diff hours status []
+
+-- | Como 'mkTask', permitiendo etiquetas iniciales.
+mkTaskWithTags
+  :: TaskId
+  -> Text
+  -> Text
+  -> SubjectId
+  -> Day
+  -> Difficulty
+  -> Double
+  -> TaskStatus
+  -> [TagId]
+  -> Validation Task
+mkTaskWithTags tid name desc sid due diff hours status tagIds = do
   validName <- validateNonEmptyText "la actividad" name
   validHours <- validatePositiveHours hours
   pure Task
@@ -189,6 +212,7 @@ mkTask tid name desc sid due diff hours status = do
     , taskDifficulty     = diff
     , taskEstimatedHours = validHours
     , taskStatus         = status
+    , taskTagIds         = tagIds
     }
 
 -- | Exige duración estrictamente positiva.

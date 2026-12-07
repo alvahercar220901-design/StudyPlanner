@@ -104,4 +104,5 @@ mk tid status diff due hours = Task
   , taskDifficulty     = diff
   , taskEstimatedHours = hours
   , taskStatus         = status
+  , taskTagIds         = []
   }

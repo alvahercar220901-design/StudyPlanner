@@ -10,6 +10,7 @@ module Models.Validation
   ( ValidationError (..)
   , Validation
   , validateNonEmptyText
+  , validatePositiveDuration
   , formatValidationError
   ) where
 
@@ -33,13 +34,25 @@ data ValidationError
   | DifficultyOutOfRange Int
     -- ^ Entero fuera del rango 1–5 (se guarda el valor recibido).
   | NonPositiveDuration Double
-    -- ^ Horas estimadas ≤ 0.
+    -- ^ Duración ≤ 0 (horas o minutos según el contexto).
   | NegativeAvailability Text Double
     -- ^ Disponibilidad diaria negativa: día (texto) y horas.
   | UnknownSubject Text
     -- ^ Identificador de materia inexistente (como texto).
+  | UnknownTask Text
+    -- ^ Identificador de actividad inexistente.
+  | UnknownTag Text
+    -- ^ Identificador de etiqueta inexistente.
   | InvalidDifficultyValue Int
     -- ^ Valor de dificultad no interpretable.
+  | InvalidOrder Int
+    -- ^ Orden de subtarea negativo.
+  | InvalidTimeRange Text
+    -- ^ Intervalo temporal inválido (mensaje de contexto).
+  | DuplicateId Text
+    -- ^ Identificador duplicado en una colección (contexto).
+  | DuplicateTagName
+    -- ^ Nombre de etiqueta repetido.
   deriving (Eq, Show)
 
 -- | Traduce un 'ValidationError' a un mensaje legible para el usuario.
@@ -52,14 +65,26 @@ formatValidationError err = case err of
   DifficultyOutOfRange n ->
     "La dificultad debe estar entre 1 y 5 (recibido: " <> T.pack (show n) <> ")."
   NonPositiveDuration h ->
-    "El tiempo estimado debe ser mayor que 0 (recibido: " <> T.pack (show h) <> ")."
+    "La duración debe ser mayor que 0 (recibido: " <> T.pack (show h) <> ")."
   NegativeAvailability day hrs ->
     "La disponibilidad de " <> day
       <> " no puede ser negativa (recibido: " <> T.pack (show hrs) <> ")."
   UnknownSubject sid ->
     "La materia asociada no existe (" <> sid <> ")."
+  UnknownTask tid ->
+    "La actividad asociada no existe (" <> tid <> ")."
+  UnknownTag tid ->
+    "La etiqueta asociada no existe (" <> tid <> ")."
   InvalidDifficultyValue n ->
     "Valor de dificultad inválido: " <> T.pack (show n) <> "."
+  InvalidOrder n ->
+    "El orden debe ser mayor o igual que 0 (recibido: " <> T.pack (show n) <> ")."
+  InvalidTimeRange ctx ->
+    "Intervalo temporal inválido: " <> ctx <> "."
+  DuplicateId ctx ->
+    "Hay identificadores duplicados en " <> ctx <> "."
+  DuplicateTagName ->
+    "Ya existe una etiqueta con ese nombre."
 
 -- | Rechaza texto vacío o compuesto solo por espacios.
 --
@@ -73,3 +98,9 @@ validateNonEmptyText context txt =
   in if T.null trimmed
        then Left (EmptyName context)
        else Right trimmed
+
+-- | Exige una duración entera estrictamente positiva (p. ej. minutos).
+validatePositiveDuration :: Int -> Validation Int
+validatePositiveDuration n
+  | n > 0     = Right n
+  | otherwise = Left (NonPositiveDuration (fromIntegral n))

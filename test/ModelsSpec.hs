@@ -61,6 +61,7 @@ sampleTask = Task
   , taskDifficulty     = Diff3
   , taskEstimatedHours = 2.5
   , taskStatus         = Pending
+  , taskTagIds         = []
   }
 
 validationTests :: TestTree
