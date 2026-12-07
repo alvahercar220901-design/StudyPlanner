@@ -12,13 +12,27 @@ import Logic.Priority
   ( PriorityLevel (..)
   , assessPendingTasks
   )
+import Logic.Planner (buildWeeklyPlan)
 import Logic.Statistics
-  ( ProgressStats (..)
+  ( HistoryTrend (..)
+  , ProductivityStats (..)
+  , ProgressStats (..)
   , completionPercentage
+  , computeProductivityStats
   , computeProgressStats
   , countByPriorityLevel
+  , historyTrends
   , tasksDueWithin
+  , weeklyCompliance
   )
+import Models.History
+  ( HistoryEntry (..)
+  , HistoryId (..)
+  , HistoryKind (..)
+  )
+import Models.Schedule (emptyAvailability)
+import Models.TimeEntry (TimeEntry (..), TimeEntryId (..))
+import Data.Time (UTCTime (..), secondsToDiffTime)
 import Models.Subject (SubjectId (..))
 import Models.Task
   ( Difficulty (..)
@@ -72,6 +86,23 @@ tests = testGroup "Logic.Statistics"
       statsLowPriority stats @?= 0
       statsCompletionPct stats @?= (100 / 3)
       statsDueSoon stats @?= 2
+  , testCase "weeklyCompliance sin plan es 0" $
+      weeklyCompliance today (buildWeeklyPlan today emptyAvailability []) [] @?= 0
+  , testCase "computeProductivityStats tiempo real" $ do
+      let entry = TimeEntry (TimeEntryId "e") (TaskId "a") today 60 Nothing
+          plan = buildWeeklyPlan today emptyAvailability []
+          prod = computeProductivityStats today plan
+                   [mk "a" Pending Diff1 today] [entry] []
+      prodRealStudyHours prod @?= 1
+  , testCase "historyTrends cuenta tipos" $ do
+      let at = UTCTime today (secondsToDiffTime 0)
+          hs =
+            [ HistoryEntry (HistoryId "1") HistoryTaskCompleted at Nothing "x" Nothing
+            , HistoryEntry (HistoryId "2") HistoryTaskCompleted at Nothing "y" Nothing
+            , HistoryEntry (HistoryId "3") HistoryTimeLogged at Nothing "z" (Just 10)
+            ]
+          trends = historyTrends hs
+      trendCount (head trends) @?= 2
   ]
 
 today :: Day

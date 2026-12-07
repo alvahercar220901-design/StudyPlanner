@@ -73,6 +73,7 @@ highPriorityTasks today =
 ┌───────────────────▼─────────────────────────┐
 │  Logic (puro)                               │
 │  Priority · Planner · Statistics            │
+│  Alerts · Workload · TimeTracking · Replan  │
 └───────────────────┬─────────────────────────┘
                     │
 ┌───────────────────▼─────────────────────────┐
@@ -111,7 +112,7 @@ studyplanner/
 | Área | Módulos |
 |---|---|
 | Models | `Validation`, `Subject`, `Task`, `Schedule`, `Tag`, `Subtask`, `TimeEntry`, `StudySession`, `History`, `Integrity` |
-| Logic | `Priority`, `Planner`, `Statistics` |
+| Logic | `Priority`, `Planner`, `Statistics`, `Alerts`, `Workload`, `TimeTracking`, `Replanner` |
 | Storage | `Schema`, `Migration`, `JsonStorage`, `Paths`, `Runtime` |
 | UI | `App`, `Layout`, `Widgets`, Dashboard, Subjects, Tasks, Priority, Planner, Progress |
 
@@ -134,6 +135,32 @@ Clasificación:
 ```
 
 Las actividades **completadas** no se priorizan ni se planifican.
+
+## Motor de inteligencia funcional (2.0)
+
+Capa pura (sin I/O ni UI) para apoyo a la decisión. Los mismos datos producen el mismo resultado.
+
+### Alertas (`Logic.Alerts`)
+
+Detecta vencidas, próximas a vencer, prioridad alta, no programadas, tiempo insuficiente y conflictos de carga. Cada alerta incluye tipo, severidad, mensaje explicable e id determinista. No se persisten: se recalculan.
+
+### Carga (`Logic.Workload`)
+
+Separa **estimadas** (pendientes), **planificadas** (slots) y **estudiadas** (mapa opcional). Calcula déficit semanal, días sobrecargados (plan o demanda por fecha límite) y concentración en un solo día.
+
+### Tiempo (`Logic.TimeTracking`)
+
+- Fuente principal de estudio real: `TimeEntry`.
+- Sesiones: métricas de ritmo; descansos aparte (`SessionBreak`).
+- Anti doble conteo: si hay TimeEntry para una actividad, no se suman también sus sesiones de estudio.
+
+### Replanificación (`Logic.Replanner`)
+
+Reutiliza el planificador greedy sobre horas **restantes** (estimado − estudiado). No toca completadas, no supera disponibilidad, lista y explica lo no programado, y solo reporta movimientos si el plan cambia.
+
+### Productividad (`Logic.Statistics`)
+
+Además del avance 1.0: cumplimiento semanal (`100 * estudio_real / planificado`), sesgo estimado/real, distribución por materia y tendencias de `History`.
 
 ## Requisitos de instalación (Windows)
 
