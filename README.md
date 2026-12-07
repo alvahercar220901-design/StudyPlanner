@@ -1,59 +1,68 @@
-# StudyPlanner
+# StudyPlanner 2.0
 
-Sistema inteligente de planificación de estudios escrito en **Haskell**, con interfaz gráfica mediante **Threepenny-gui** y persistencia local en **JSON**.
+Sistema inteligente de **planificación académica** escrito en **Haskell**, con interfaz vía **Threepenny-gui** (servidor local + navegador) y persistencia **JSON** versionada.
 
-## Problemática que resuelve
+La “inteligencia” del sistema es **determinista** (reglas y algoritmos funcionales). **No** utiliza aprendizaje automático.
 
-Los estudiantes suelen gestionar materias, entregas y tiempos de estudio de forma dispersa (cuadernos, notas, calendarios genéricos), sin una regla clara de **prioridad académica** ni una propuesta de **distribución semanal** de horas. StudyPlanner concentra ese flujo en una aplicación local, sin bases de datos externas ni servicios en la nube.
+## Descripción
 
-## Objetivo general
+StudyPlanner ayuda a registrar materias y actividades, calcular prioridades, generar un plan semanal según la disponibilidad, detectar alertas de carga y plazos, registrar tiempo de estudio, realizar sesiones de concentración y consultar indicadores de productividad — todo en una aplicación **local**, sin base de datos externa ni nube.
 
-Ayudar a organizar actividades académicas, calcular prioridades de forma automática y generar un plan semanal respetando la disponibilidad diaria del estudiante, demostrando a la vez el paradigma de **programación funcional** en Haskell.
+## Características
 
-## Estado actual del proyecto
+- Dashboard con indicadores, alertas recientes, próximas entregas y prioridades.
+- Materias y actividades (estados: pendiente, en progreso, completada).
+- Subtareas y etiquetas con color.
+- Priorización automática (urgencia + dificultad) con explicación textual.
+- Plan semanal greedy con fraccionamiento entre días.
+- Calendario (mes / semana / día) con filtros.
+- Tablero Kanban con cambio de estado persistente.
+- Alertas, carga académica y replanificación.
+- Registro de tiempo (`TimeEntry`) y centro de concentración (`StudySession`).
+- Productividad visual (sin inventar datos).
+- Persistencia JSON atómica, esquema 2 y migración 1→2.
+- Distribución Windows con lanzador silencioso (VBS).
+- Pruebas automatizadas con tasty / HUnit.
 
-Línea **StudyPlanner 2.0** (paquete Cabal `0.1.0.0`): aplicación funcional de extremo a extremo, ejecutable Windows con lanzador silencioso, persistencia JSON versionada (esquema 2) y pruebas automatizadas (`cabal test`). La interfaz se sirve en el navegador mediante un servidor local Threepenny (`http://127.0.0.1:8023`).
+## Tecnologías
 
-La **rama `main`** conserva la versión 1.0 estable. El desarrollo 2.0 avanza en `feature/windows-launcher`.
-
-Este repositorio **no incluye** los JSON de datos personales del usuario (`data/*.json` está en `.gitignore`); al primer arranque la aplicación crea archivos vacíos o por defecto y migra el esquema si hace falta.
-
-## Funcionalidades existentes
-
-- Dashboard con indicadores, próximas entregas, prioridades destacadas y resumen del plan.
-- Gestión de materias (alta, edición, eliminación con validación de dependencias).
-- Gestión de actividades (alta, edición, eliminación, marcar como completada).
-- Priorización automática por urgencia y dificultad, con explicación textual.
-- Planificación semanal según disponibilidad diaria (permite fraccionar actividades entre días).
-- Listado de actividades que no pudieron programarse.
-- Seguimiento: pendientes, completadas, porcentaje de avance y vencimientos próximos.
-- Persistencia local en JSON con escritura atómica y **versionado de esquema**.
-- Modelos 2.0 preparados (sin UI todavía): subtareas, etiquetas, registros de tiempo, sesiones e historial.
-- Suite de pruebas unitarias (Models, Domain, Storage, Migration, Priority, Planner, Statistics).
-
-## Tecnologías utilizadas
-
-| Componente | Tecnología |
-|---|---|
-| Lenguaje | Haskell (probado con GHC 9.10.3) |
-| Build | Cabal 3.16+ |
-| Interfaz | Threepenny-gui (servidor local + navegador) |
-| Presentación | HTML/CSS |
+| Área | Tecnología |
+|------|------------|
+| Lenguaje | Haskell (GHC 9.10.3 verificado) |
+| Build | Cabal 3.x |
+| UI | Threepenny-gui + HTML/CSS |
 | JSON | Aeson |
-| Persistencia | Archivos JSON en `./data` |
-| Pruebas | tasty + tasty-hunit |
+| Pruebas | tasty, tasty-hunit |
 
-## Paradigma de programación
+## Arquitectura resumida
 
-El núcleo de negocio está escrito en estilo **funcional**:
+```
+UI (Threepenny, I/O) → Logic (puro) → Models (puro)
+         ↓
+   Storage (I/O JSON) → disco / %LOCALAPPDATA%
+```
 
-- Tipos algebraicos (`Difficulty`, `TaskStatus`, `SessionType`, `HistoryKind`, …).
-- Funciones puras en `Models` y `Logic` (sin I/O); validaciones e integridad relacional en `Either`.
-- Inmutabilidad (p. ej. `setHours` / `Map.insert` producen valores nuevos).
-- Pattern matching, composición, `map` / `filter` / `foldl` / recursividad en el planificador.
-- Separación explícita entre lógica pura, almacenamiento e interfaz.
+Documentación detallada:
 
-Ejemplo de composición:
+| Documento | Contenido |
+|-----------|-----------|
+| [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Capas, FP, dependencias, pruebas |
+| [docs/ALGORITMOS.md](docs/ALGORITMOS.md) | Prioridad, plan, alertas, replan, tiempo |
+| [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md) | Entidades, integridad, JSON, migración |
+| [docs/DIAGRAMAS.md](docs/DIAGRAMAS.md) | Diagramas Mermaid |
+| [docs/MANUAL_USUARIO.md](docs/MANUAL_USUARIO.md) | Uso de cada sección de la UI |
+| [docs/PRESENTACION.md](docs/PRESENTACION.md) | Guion académico y preguntas frecuentes |
+| [packaging/README-USUARIO.txt](packaging/README-USUARIO.txt) | Guía corta Windows |
+
+## Paradigma funcional
+
+- ADTs (`Difficulty`, `TaskStatus`, `PriorityLevel`, …).
+- Funciones puras en `Models` y `Logic` (sin I/O).
+- Inmutabilidad; composición `map` / `filter` / `foldl'`.
+- Validación e integridad con `Either`.
+- Efectos (UI, disco, red local) separados del núcleo.
+
+Ejemplo:
 
 ```haskell
 highPriorityTasks today =
@@ -62,195 +71,102 @@ highPriorityTasks today =
     . assessPendingTasks today
 ```
 
-## Arquitectura
-
-```
-┌─────────────────────────────────────────────┐
-│  UI (Threepenny)                            │
-│  Layout · vistas · widgets · AppEnv/IORef   │
-└───────────────────┬─────────────────────────┘
-                    │
-┌───────────────────▼─────────────────────────┐
-│  Logic (puro)                               │
-│  Priority · Planner · Statistics            │
-│  Alerts · Workload · TimeTracking · Replan  │
-└───────────────────┬─────────────────────────┘
-                    │
-┌───────────────────▼─────────────────────────┐
-│  Models (puro)                              │
-│  Subject · Task · Tag · Subtask · TimeEntry │
-│  StudySession · History · Integrity · …     │
-└───────────────────┬─────────────────────────┘
-                    │
-┌───────────────────▼─────────────────────────┐
-│  Storage (I/O)                              │
-│  Schema · Migration · JsonStorage → JSON    │
-└─────────────────────────────────────────────┘
-```
-
-## Estructura de carpetas
-
-```
-studyplanner/
-├── app/Main.hs                 # Arranque: rutas, migración, servidor UI
-├── src/
-│   ├── Models/                 # Tipos, validación e integridad pura
-│   ├── Logic/                  # Prioridad, planificación, estadísticas
-│   ├── Storage/                # Esquema, migración, persistencia JSON
-│   └── UI/                     # Interfaz Threepenny
-├── packaging/                  # Lanzador Windows (VBS) y guía de usuario
-├── scripts/                    # with-msys.ps1, package-windows.ps1
-├── test/                       # Pruebas (sin GUI)
-├── static/css/style.css
-├── data/.gitkeep
-├── studyplanner.cabal
-└── README.md
-```
-
-### Módulos principales
-
-| Área | Módulos |
-|---|---|
-| Models | `Validation`, `Subject`, `Task`, `Schedule`, `Tag`, `Subtask`, `TimeEntry`, `StudySession`, `History`, `Integrity` |
-| Logic | `Priority`, `Planner`, `Statistics`, `Alerts`, `Workload`, `TimeTracking`, `Replanner` |
-| Storage | `Schema`, `Migration`, `JsonStorage`, `Paths`, `Runtime` |
-| UI | `App`, `Layout`, `Widgets`, Dashboard, Subjects, Tasks, Priority, Planner, Progress, Alerts, Workload, Time, Replan |
-
 ## Fórmula de prioridad
 
 ```
-Urgencia:
-  vencida / hoy     -> 50
-  1-2 días          -> 40
-  3-7 días          -> 30
-  8-14 días         -> 20
-  > 14 días         -> 10
-
+Urgencia: ≤0→50 · 1–2→40 · 3–7→30 · 8–14→20 · >14→10
 Prioridad = Urgencia + (Dificultad × 10)
-
-Clasificación:
-  80-100  Alta
-  50-79   Media
-  < 50    Baja
+Alta ≥80 · Media ≥50 · Baja <50
 ```
 
 Las actividades **completadas** no se priorizan ni se planifican.
 
-## Motor de inteligencia funcional (2.0)
+## Estado del repositorio
 
-Capa pura (sin I/O ni UI) para apoyo a la decisión. Los mismos datos producen el mismo resultado.
+- Paquete Cabal `0.1.0.0`.
+- Desarrollo 2.0 en la rama `feature/windows-launcher`.
+- La rama `main` puede conservar la línea 1.0 estable.
+- `data/*.json` está en `.gitignore` (no se publican datos personales).
+- `release/` está en `.gitignore` (se regenera con el script de empaquetado).
 
-### Alertas (`Logic.Alerts`)
+## Requisitos de desarrollo (Windows)
 
-Detecta vencidas, próximas a vencer, prioridad alta, no programadas, tiempo insuficiente y conflictos de carga. Cada alerta incluye tipo, severidad, mensaje explicable e id determinista. No se persisten: se recalculan.
-
-### Carga (`Logic.Workload`)
-
-Separa **estimadas** (pendientes), **planificadas** (slots) y **estudiadas** (mapa opcional). Calcula déficit semanal, días sobrecargados (plan o demanda por fecha límite) y concentración en un solo día.
-
-### Tiempo (`Logic.TimeTracking`)
-
-- Fuente principal de estudio real: `TimeEntry`.
-- Sesiones: métricas de ritmo; descansos aparte (`SessionBreak`).
-- Anti doble conteo: si hay TimeEntry para una actividad, no se suman también sus sesiones de estudio.
-
-### Replanificación (`Logic.Replanner`)
-
-Reutiliza el planificador greedy sobre horas **restantes** (estimado − estudiado). No toca completadas, no supera disponibilidad, lista y explica lo no programado, y solo reporta movimientos si el plan cambia.
-
-### Productividad (`Logic.Statistics`)
-
-Además del avance 1.0: cumplimiento semanal (`100 * estudio_real / planificado`), sesgo estimado/real, distribución por materia y tendencias de `History`.
-
-## Requisitos de instalación (Windows)
-
-1. **GHC** y **Cabal** (recomendado [GHCup](https://www.haskell.org/ghcup/)).
-2. **MSYS2 de GHCup** con `sh` en el `PATH` (necesario para compilar la dependencia `network` de Threepenny):
+1. **GHC** y **Cabal** ([GHCup](https://www.haskell.org/ghcup/)).
+2. **MSYS** de GHCup con `sh` en el `PATH` (dependencia `network` / Threepenny):
 
 ```powershell
-$env:Path = "C:\ghcup\msys64\usr\bin;" + $env:Path
+$env:Path = "C:\ghcup\bin;C:\ghcup\msys64\usr\bin;" + $env:Path
 ```
 
    Alternativa: `.\scripts\with-msys.ps1 cabal build all`
 
 3. Navegador web moderno.
 
-Versiones verificadas: **GHC 9.10.3**, **cabal-install 3.16.x**, **threepenny-gui 0.9.4.2**.
+Versiones verificadas: **GHC 9.10.3**, **cabal-install 3.16.x**, **threepenny-gui 0.9.4.x**.
 
-## Instrucciones de ejecución
+## Instalación y ejecución (desarrollo)
 
 ```powershell
 cd C:\Users\alvac\Documents\StudyPlanner
-$env:Path = "C:\ghcup\msys64\usr\bin;" + $env:Path
+$env:Path = "C:\ghcup\bin;C:\ghcup\msys64\usr\bin;" + $env:Path
 cabal build all
 cabal run studyplanner
 ```
 
-Abrir: [http://127.0.0.1:8023](http://127.0.0.1:8023)
-
+Abrir la URL impresa (por defecto [http://127.0.0.1:8023](http://127.0.0.1:8023)).  
 Detener: `Ctrl+C` en la terminal.
 
-## Ejecución de pruebas
+Puerto alternativo: variable de entorno `STUDYPLANNER_PORT`.  
+Directorio de datos alternativo: `STUDYPLANNER_DATA`.
+
+## Pruebas
 
 ```powershell
 cabal test
 ```
 
-Las pruebas cubren validación/JSON, prioridades, planificador y estadísticas. **No** requieren GUI.
+Cubren modelos, migración, prioridad, planificador, alertas, carga, tiempo, replan, estadísticas y utilidades 4B. **No** requieren GUI.
 
-Documentación Haddock (opcional):
+Haddock (opcional):
 
 ```powershell
 cabal haddock
 ```
 
-## Persistencia
+## Distribución Windows
 
-En desarrollo se usa `./data`. En la distribución Windows, los datos viven en `%LOCALAPPDATA%\StudyPlanner\data`.
-
-### Esquema JSON
-
-| Archivo | Esquema | Contenido |
-|---|---|---|
-| `meta.json` | 2+ | `{ "schemaVersion": 2 }` |
-| `subjects.json` | 1+ | Materias |
-| `tasks.json` | 1+ | Actividades (`taskTagIds` opcional desde 2) |
-| `availability.json` | 1+ | Horas por día |
-| `subtasks.json` | 2+ | Subtareas |
-| `tags.json` | 2+ | Etiquetas |
-| `time_entries.json` | 2+ | Registros de tiempo |
-| `sessions.json` | 2+ | Sesiones de estudio/descanso |
-| `history.json` | 2+ | Eventos históricos (no duplican el snapshot actual) |
-
-### Migración 1 → 2
-
-1. Sin `meta.json` ⇒ se interpreta como StudyPlanner **1.0** (`schemaVersion = 1`).
-2. `migrateDataDir` crea solo los JSON **ausentes** del esquema 2 (arrays vacíos) y escribe `meta.json` con versión 2.
-3. **No** sobrescribe `subjects.json` / `tasks.json` / `availability.json` existentes.
-4. Es **idempotente**: reejecutarla no duplica ni altera datos ya migrados.
-5. Si `schemaVersion` es **mayor** que el soportado por la app, falla sin tocar datos.
-
-#### Cómo añadir la versión N+1
-
-1. Incrementar `currentSchemaVersion` en `Storage.Schema`.
-2. Implementar `migrateToVersionN` en `Storage.Migration` y encadenarlo en `migrateDataDir`.
-3. Añadir pruebas de migración e idempotencia.
-4. Documentar campos nuevos aquí y en Haddock.
-
-### Relaciones de dominio (2.0)
-
-```
-Subject 1──* Task
-Task    1──* Subtask
-Tag     *──* Task          (vía taskTagIds)
-Task    1──* TimeEntry
-Task    1──* StudySession
-Task    0..1──* HistoryEntry (referencia opcional)
+```powershell
+.\scripts\package-windows.ps1
 ```
 
-`History` guarda hechos puntuales (`task_completed`, `time_logged`, …) para estadísticas temporales; no copia el estado completo de materias/actividades.
+Salida: `release\StudyPlanner\` (ejecutable, `static\`, lanzadores VBS, README).
 
-Esos archivos **no se publican** en GitHub para proteger datos locales del usuario.
+Inicio: doble clic en `StudyPlanner.vbs`.  
+Cierre: `StopStudyPlanner.vbs`.  
+Detalle: [packaging/README-USUARIO.txt](packaging/README-USUARIO.txt).
+
+## Ubicación de datos
+
+| Modo | Ruta |
+|------|------|
+| Desarrollo (`cabal run`) | `./data` |
+| Distribución Windows | `%LOCALAPPDATA%\StudyPlanner\data` |
+
+Runtime (puerto/lock): `%LOCALAPPDATA%\StudyPlanner\runtime`.
+
+### Esquema JSON (v2)
+
+| Archivo | Contenido |
+|---------|-----------|
+| `meta.json` | `{ "schemaVersion": 2 }` |
+| `subjects.json` | Materias |
+| `tasks.json` | Actividades (`taskTagIds` opcional) |
+| `availability.json` | Horas por día |
+| `subtasks.json` / `tags.json` | Subtareas / etiquetas |
+| `time_entries.json` / `sessions.json` | Tiempo / sesiones |
+| `history.json` | Eventos históricos |
+
+Migración 1→2: crea solo archivos ausentes; **no** sobrescribe subjects/tasks/availability; es idempotente.
 
 ## Licencia
 
