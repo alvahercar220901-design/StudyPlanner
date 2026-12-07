@@ -20,7 +20,10 @@ module Models.Task
   , mkTaskWithTags
   , validateTaskSubject
   , pendingTasks
+  , todoTasks
+  , inProgressTasks
   , completedTasks
+  , activeTasks
   ) where
 
 import Data.Aeson
@@ -67,21 +70,27 @@ instance FromJSON TaskId where
 -- | Estado de una actividad (ADT; no se usa 'String' para el estado).
 --
 -- [@Pending@] Pendiente de realización.
+-- [@InProgress@] En curso (Kanban / concentración).
 -- [@Completed@] Finalizada; no entra en priorización ni planificación.
+--
+-- JSON: @pending@ / @in_progress@ / @completed@ (compatible con 1.0).
 data TaskStatus
   = Pending
+  | InProgress
   | Completed
   deriving (Eq, Ord, Show, Generic)
 
 instance ToJSON TaskStatus where
-  toJSON Pending   = "pending"
-  toJSON Completed = "completed"
+  toJSON Pending    = "pending"
+  toJSON InProgress = "in_progress"
+  toJSON Completed  = "completed"
 
 instance FromJSON TaskStatus where
   parseJSON = withText "TaskStatus" $ \t -> case t of
-    "pending"   -> pure Pending
-    "completed" -> pure Completed
-    _           -> fail $ "TaskStatus desconocido: " ++ T.unpack t
+    "pending"     -> pure Pending
+    "in_progress" -> pure InProgress
+    "completed"   -> pure Completed
+    _             -> fail $ "TaskStatus desconocido: " ++ T.unpack t
 
 -- | Dificultad discreta del 1 al 5.
 --
@@ -233,13 +242,24 @@ validateTaskSubject subjects task =
     Just _  -> Right task
     Nothing -> Left (UnknownSubject (unSubjectId (taskSubjectId task)))
 
--- | Selecciona actividades pendientes.
+-- | Actividades aún no terminadas (pendientes o en progreso).
 --
--- Ejemplo de __función de orden superior__: 'filter' aplicada a un predicado
--- compuesto @('==' Pending) . taskStatus@.
+-- Usado por priorización y planificación: todo lo que no está 'Completed'.
 pendingTasks :: [Task] -> [Task]
-pendingTasks = filter ((== Pending) . taskStatus)
+pendingTasks = activeTasks
 
--- | Selecciona actividades completadas (misma idea que 'pendingTasks').
+-- | Solo estado 'Pending' (columna Kanban).
+todoTasks :: [Task] -> [Task]
+todoTasks = filter ((== Pending) . taskStatus)
+
+-- | Actividades en curso.
+inProgressTasks :: [Task] -> [Task]
+inProgressTasks = filter ((== InProgress) . taskStatus)
+
+-- | Sinónimo de 'pendingTasks': no completadas.
+activeTasks :: [Task] -> [Task]
+activeTasks = filter ((/= Completed) . taskStatus)
+
+-- | Selecciona actividades completadas.
 completedTasks :: [Task] -> [Task]
 completedTasks = filter ((== Completed) . taskStatus)

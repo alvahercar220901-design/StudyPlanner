@@ -11,6 +11,7 @@ import qualified PathsSpec
 import qualified PlannerSpec
 import qualified PrioritySpec
 import qualified ReplannerSpec
+import qualified Stage4bSpec
 import qualified StatisticsSpec
 import qualified StorageSpec
 import qualified TimeTrackingSpec
@@ -30,4 +31,5 @@ main = defaultMain $ testGroup "StudyPlanner"
   , WorkloadSpec.tests
   , TimeTrackingSpec.tests
   , ReplannerSpec.tests
+  , Stage4bSpec.tests
   ]

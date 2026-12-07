@@ -82,5 +82,6 @@ taskListPanel heading tasks =
          ++ " | " ++ statusLabel (taskStatus t))
 
 statusLabel :: TaskStatus -> String
-statusLabel Pending   = "Pendiente"
-statusLabel Completed = "Completada"
+statusLabel Pending    = "Pendiente"
+statusLabel InProgress = "En progreso"
+statusLabel Completed  = "Completada"

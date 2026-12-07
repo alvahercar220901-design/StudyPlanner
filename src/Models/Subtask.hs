@@ -16,6 +16,7 @@ module Models.Subtask
   , findSubtaskById
   , subtasksForTask
   , sortSubtasks
+  , subtaskProgress
   ) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), withText)
@@ -118,3 +119,14 @@ subtasksForTask tid = filter ((== tid) . subtaskTaskId)
 -- | Ordena por 'subtaskOrder' ascendente (estable respecto a igualdad).
 sortSubtasks :: [Subtask] -> [Subtask]
 sortSubtasks = sortOn subtaskOrder
+
+-- | Progreso de subtareas: @(completadas, total, porcentaje 0–100)@.
+--
+-- Lista vacía ⇒ @(0, 0, 0)@ (no se inventa avance).
+subtaskProgress :: [Subtask] -> (Int, Int, Double)
+subtaskProgress xs =
+  let total = length xs
+      done  = length (filter ((== Completed) . subtaskStatus) xs)
+  in if total == 0
+       then (0, 0, 0)
+       else (done, total, (fromIntegral done * 100) / fromIntegral total)

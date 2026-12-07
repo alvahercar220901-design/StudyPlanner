@@ -30,9 +30,11 @@ import Models.Task
   , TaskStatus (..)
   , completedTasks
   , difficultyToInt
+  , inProgressTasks
   , mkDifficulty
   , mkTask
   , pendingTasks
+  , todoTasks
   , validateTaskSubject
   )
 import Models.Validation (ValidationError (..))
@@ -117,7 +119,9 @@ jsonRoundTripTests = testGroup "JSON round-trip"
 
   , testCase "TaskStatus ADT" $ do
       decode (encode Pending) @?= Just Pending
+      decode (encode InProgress) @?= Just InProgress
       decode (encode Completed) @?= Just Completed
+      decode "\"in_progress\"" @?= Just InProgress
 
   , testCase "Difficulty como número 1-5" $ do
       encode Diff1 @?= "1"
@@ -136,10 +140,13 @@ queryTests = testGroup "consultas puras"
   [ testCase "findSubjectById" $
       findSubjectById (SubjectId "sub-1") [sampleSubject] @?= Just sampleSubject
 
-  , testCase "pendingTasks / completedTasks" $ do
+  , testCase "pendingTasks / completedTasks / Kanban columns" $ do
       let done = sampleTask { taskStatus = Completed }
-          xs   = [sampleTask, done]
-      length (pendingTasks xs) @?= 1
+          prog = sampleTask { taskId = TaskId "task-2", taskStatus = InProgress }
+          xs   = [sampleTask, done, prog]
+      length (pendingTasks xs) @?= 2
+      length (todoTasks xs) @?= 1
+      length (inProgressTasks xs) @?= 1
       length (completedTasks xs) @?= 1
       case pendingTasks xs of
         (t:_) -> taskId t @?= TaskId "task-1"

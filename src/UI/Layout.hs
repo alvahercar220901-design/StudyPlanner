@@ -15,9 +15,13 @@ import Graphics.UI.Threepenny.Core
 
 import UI.AlertsView (renderAlerts)
 import UI.App (AppEnv (..))
+import UI.CalendarView (renderCalendar)
 import UI.Dashboard (renderDashboard)
+import UI.FocusView (renderFocus)
+import UI.KanbanView (renderKanban)
 import UI.PlannerView (renderPlanner)
 import UI.PriorityView (renderPriority)
+import UI.ProductivityView (renderProductivity)
 import UI.ProgressView (renderProgress)
 import UI.ReplanView (renderReplan)
 import UI.SubjectsView (renderSubjects)
@@ -31,6 +35,8 @@ data PageId
   = PageDashboard
   | PageSubjects
   | PageTasks
+  | PageCalendar
+  | PageKanban
   | PagePriority
   | PagePlanner
   | PageAlerts
@@ -38,31 +44,39 @@ data PageId
   | PageTime
   | PageReplan
   | PageProgress
+  | PageFocus
+  | PageProductivity
   deriving (Eq, Show)
 
 -- | Título visible de cada sección.
 pageTitle :: PageId -> String
 pageTitle page = case page of
-  PageDashboard -> "Dashboard"
-  PageSubjects  -> "Materias"
-  PageTasks     -> "Actividades"
-  PagePriority  -> "Priorizacion"
-  PagePlanner   -> "Plan semanal"
-  PageAlerts    -> "Alertas"
-  PageWorkload  -> "Carga"
-  PageTime      -> "Tiempo"
-  PageReplan    -> "Replanificar"
-  PageProgress  -> "Seguimiento"
+  PageDashboard    -> "Dashboard"
+  PageSubjects     -> "Materias"
+  PageTasks        -> "Actividades"
+  PageCalendar     -> "Calendario"
+  PageKanban       -> "Kanban"
+  PagePriority     -> "Priorizacion"
+  PagePlanner      -> "Plan semanal"
+  PageAlerts       -> "Alertas"
+  PageWorkload     -> "Carga"
+  PageTime         -> "Tiempo"
+  PageReplan       -> "Replanificar"
+  PageProgress     -> "Seguimiento"
+  PageFocus        -> "Concentracion"
+  PageProductivity -> "Productividad"
 
 -- | Grupos del menú (jerarquía de navegación).
 navGroups :: [(String, [PageId])]
 navGroups =
   [ ("Organizar"
-    , [PageDashboard, PageSubjects, PageTasks, PagePriority, PagePlanner])
+    , [ PageDashboard, PageSubjects, PageTasks, PageCalendar, PageKanban
+      , PagePriority, PagePlanner
+      ])
   , ("Inteligencia"
     , [PageAlerts, PageWorkload, PageTime, PageReplan])
   , ("Avance"
-    , [PageProgress])
+    , [PageProgress, PageFocus, PageProductivity])
   ]
 
 setupAppShell :: Window -> AppEnv -> UI ()
@@ -121,13 +135,17 @@ navItem current navigate page = do
 
 renderPage :: AppEnv -> (PageId -> UI ()) -> PageId -> UI Element
 renderPage env navigate page = case page of
-  PageDashboard -> renderDashboard env
-  PageSubjects  -> renderSubjects env (navigate PageSubjects)
-  PageTasks     -> renderTasks env (navigate PageTasks)
-  PagePriority  -> renderPriority env
-  PagePlanner   -> renderPlanner env (navigate PagePlanner)
-  PageAlerts    -> renderAlerts env
-  PageWorkload  -> renderWorkload env
-  PageTime      -> renderTime env (navigate PageTime)
-  PageReplan    -> renderReplan env
-  PageProgress  -> renderProgress env
+  PageDashboard    -> renderDashboard env
+  PageSubjects     -> renderSubjects env (navigate PageSubjects)
+  PageTasks        -> renderTasks env (navigate PageTasks)
+  PageCalendar     -> renderCalendar env
+  PageKanban       -> renderKanban env (navigate PageKanban)
+  PagePriority     -> renderPriority env
+  PagePlanner      -> renderPlanner env (navigate PagePlanner)
+  PageAlerts       -> renderAlerts env
+  PageWorkload     -> renderWorkload env
+  PageTime         -> renderTime env (navigate PageTime)
+  PageReplan       -> renderReplan env
+  PageProgress     -> renderProgress env
+  PageFocus        -> renderFocus env (navigate PageFocus)
+  PageProductivity -> renderProductivity env

@@ -15,6 +15,7 @@ module Models.StudySession
   , StudySession (..)
   , mkSessionId
   , mkStudySession
+  , mkOpenSession
   , sessionDurationFromRange
   , findSessionById
   , sessionsForTask
@@ -131,14 +132,41 @@ sessionDurationFromRange start end
            then Right mins
            else Left (NonPositiveDuration (secs / 60))
 
--- | Constructor seguro de 'StudySession'.
+-- | Sesión abierta (activa o pausada) con duración acumulada ≥ 0.
+--
+-- No exige minutos > 0: el temporizador parte de cero y acumula por reloj.
+mkOpenSession
+  :: SessionId
+  -> TaskId
+  -> UTCTime
+  -> Int
+  -> SessionType
+  -> SessionStatus
+  -> Validation StudySession
+mkOpenSession sid tid start accumulated stype status
+  | status /= SessionActive && status /= SessionPaused =
+      Left (InvalidTimeRange "mkOpenSession solo admite active o paused")
+  | accumulated < 0 =
+      Left (NonPositiveDuration (fromIntegral accumulated))
+  | otherwise =
+      Right StudySession
+        { sessionId              = sid
+        , sessionTaskId          = tid
+        , sessionStart           = start
+        , sessionEnd             = Nothing
+        , sessionDurationMinutes = accumulated
+        , sessionType            = stype
+        , sessionStatus          = status
+        }
+
+-- | Constructor seguro de 'StudySession' cerrada o con duración positiva.
 --
 -- Reglas:
 --
 -- * Si hay 'sessionEnd', debe ser ≥ 'sessionStart'.
 -- * La duración debe ser > 0.
 -- * Si hay fin y duración, la duración debe coincidir con el intervalo
---   (tolerancia: se exige igualdad con el cálculo por minutos enteros).
+--   (minutos enteros).
 mkStudySession
   :: SessionId
   -> TaskId
