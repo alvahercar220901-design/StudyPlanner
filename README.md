@@ -52,6 +52,8 @@ Documentación detallada:
 | [docs/DIAGRAMAS.md](docs/DIAGRAMAS.md) | Diagramas Mermaid |
 | [docs/MANUAL_USUARIO.md](docs/MANUAL_USUARIO.md) | Uso de cada sección de la UI |
 | [docs/PRESENTACION.md](docs/PRESENTACION.md) | Guion académico y preguntas frecuentes |
+| [docs/DEFENSA_TECNICA.md](docs/DEFENSA_TECNICA.md) | Defensa: FP, decisiones, 25 Q&A |
+| [docs/AUDITORIA_FINAL.md](docs/AUDITORIA_FINAL.md) | Auditoría de calidad y hallazgos |
 | [packaging/README-USUARIO.txt](packaging/README-USUARIO.txt) | Guía corta Windows |
 
 ## Paradigma funcional
